@@ -108,7 +108,7 @@ export default function Auth({ portal = 'manager' }) {
 
           <div className="muted" style={{ fontSize: 13, textAlign: 'center' }}>
             <Link className="link" to="/" style={{ marginInlineEnd: 12 }}>{t('→ الصفحة الرئيسية')}</Link>
-            {admin ? <>{t('لست أدمن؟')} <Link className="link" to="/login">{t('دخول المسيّرين')}</Link></> : <>{t('أنت مسؤول المتجر؟')} <Link className="link" to="/admin">{t('بوابة الأدمن')}</Link></>}
+            {admin && <>{t('لست أدمن؟')} <Link className="link" to="/login">{t('دخول المسيّرين')}</Link></>}
           </div>
         </form>
       </div>
@@ -158,9 +158,9 @@ export function Setup() {
           {err && <div className="err">{err}</div>}
           <button className="btn primary block" style={{ height: 48 }} disabled={busy}>{busy ? '…' : mode === 'join' ? t('دخول إلى المتجر') : t('إنشاء المتجر')}</button>
           <div className="muted" style={{ fontSize: 13, display: 'flex', justifyContent: 'space-between' }}>
-            <button type="button" className="link" onClick={() => setMode(mode === 'join' ? 'create' : 'join')}>
+            {portal === 'admin' ? <button type="button" className="link" onClick={() => setMode(mode === 'join' ? 'create' : 'join')}>
               {mode === 'join' ? t('أنا الأدمن — إنشاء متجر جديد') : t('لدي كود دعوة')}
-            </button>
+            </button> : <span />}
             <button type="button" className="link" onClick={() => api.signOut()}>{t('خروج')}</button>
           </div>
         </form>

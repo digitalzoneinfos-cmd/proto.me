@@ -53,6 +53,20 @@ function LangMenu() {
   )
 }
 
+/* ---------------- QR للهاتف (على الحاسوب) ---------------- */
+function StartQR() {
+  const [qr, setQr] = useState('')
+  useEffect(() => {
+    QRCode.toDataURL(appUrl(), { margin: 1, width: 320, color: { dark: '#050817', light: '#ffffff' } }).then(setQr).catch(() => {})
+  }, [])
+  return (
+    <div className="lp-start-qr">
+      <div className="lp-qr">{qr ? <img src={qr} alt="QR" /> : <span />}</div>
+      <p>{t('امسح الرمز بكاميرا هاتفك لتحميل التطبيق')}</p>
+    </div>
+  )
+}
+
 /* ---------------- تثبيت على الحاسوب (Windows / Mac) ---------------- */
 function DesktopInstall({ qr, onLogin }) {
   const [tab, setTab] = useState('pc')
@@ -306,11 +320,11 @@ export default function Landing() {
   const nav = useNavigate()
   const [sheet, setSheet] = useState(null)
   const [ready, setReady] = useState(canPrompt())
-  const [scrolled, setScrolled] = useState(false)
+  const [sy, setSy] = useState(0)
   useReveal()
   useEffect(() => onPromptChange(setReady), [])
   useEffect(() => {
-    const f = () => setScrolled(window.scrollY > 20)
+    const f = () => setSy(window.scrollY)
     window.addEventListener('scroll', f, { passive: true })
     return () => window.removeEventListener('scroll', f)
   }, [])
@@ -331,17 +345,17 @@ export default function Landing() {
     <div className="lp">
       <div className="lp-bg" />
 
-      <header className={`lp-nav ${scrolled ? 'on' : ''}`}>
+      <header className={`lp-nav ${sy > 20 ? 'on' : ''}`}>
         <Logo size={26} />
         <nav className="lp-links">
-          <button onClick={() => go('portals')}>{t('البوابات')}</button>
+          <button onClick={() => go('portals')}>{t('ابدأ الآن')}</button>
           <button onClick={() => go('features')}>{t('المزايا')}</button>
           <button onClick={() => go('how')}>{t('كيف يعمل')}</button>
           <button onClick={() => go('faq')}>{t('الأسئلة')}</button>
         </nav>
         <div className="lp-nav-cta">
           <LangMenu />
-          <button className="lp-btn ghost sm hide-sm" onClick={() => nav('/admin')}>{t('دخول الأدمن')}</button>
+          <button className="lp-btn ghost sm hide-sm" onClick={() => nav('/login')}>{t('دخول')}</button>
           <button className="lp-btn primary sm" onClick={download}>{t('حمّل التطبيق')}</button>
         </div>
       </header>
@@ -356,8 +370,8 @@ export default function Landing() {
             <button className="lp-btn primary lg shine" onClick={download}>
               <Icon name="download" size={18} />{desktop ? (isWindows() ? t('تثبيت على Windows') : t('تثبيت على الحاسوب')) : t('حمّل التطبيق')}
             </button>
-            <button className="lp-btn ghost lg" onClick={() => nav('/admin')}>
-              <Icon name="shield" size={18} />{t('بوابة الأدمن')}
+            <button className="lp-btn ghost lg" onClick={() => nav('/login')}>
+              <Icon name="key" size={18} />{t('لديك حساب؟ دخول')}
             </button>
           </div>
           <div className="lp-meta">
@@ -381,40 +395,25 @@ export default function Landing() {
         </div>
       </div>
 
-      {/* -------- PORTALS -------- */}
+      {/* -------- GET STARTED (managers) -------- */}
       <section className="lp-sec" id="portals">
-        <span className="lp-eyebrow rv">{t('البوابات')}</span>
-        <h2 className="rv">{t('بوابة لكل دور')}</h2>
-        <p className="lp-sub rv">{t('المسيّرون يطّلعون على كل شيء من هواتفهم، والأدمن وحده يُدخل البيانات ويُديرها.')}</p>
-        <div className="lp-portals">
-          <div className="lp-portal rv">
-            <GIcon name="team" size={64} />
-            <h3>{t('أنا مسيّر')}</h3>
-            <p>{t('اطّلع على المداخيل والمصاريف والوصولات والتنبيهات في أي وقت.')}</p>
-            <ol>
-              <li><b>1</b>{t('حمّل التطبيق على هاتفك')}</li>
-              <li><b>2</b>{t('أنشئ حسابك')}</li>
-              <li><b>3</b>{t('أدخل كود الدعوة من الأدمن')}</li>
-            </ol>
+        <span className="lp-eyebrow rv">{t('ابدأ الآن')}</span>
+        <h2 className="rv">{t('ابدأ في 3 خطوات')}</h2>
+        <p className="lp-sub rv">{t('حمّل التطبيق على هاتفك، أنشئ حسابك، ثم أدخل كود الدعوة الذي يرسله لك مسؤول المتجر.')}</p>
+        <div className="lp-start rv">
+          <div className="lp-start-steps">
+            {[['phone', 'حمّل التطبيق على هاتفك', 'iPhone أو Android — دون متجر تطبيقات.'], ['team', 'أنشئ حسابك', 'باسمك وبريدك الإلكتروني وكلمة مرور.'], ['lock', 'أدخل كود الدعوة', 'كود سري من 8 أحرف يرسله لك مسؤول المتجر.']].map(([ic, a1, b1], i) => (
+              <div className="lp-start-step" key={a1}>
+                <GIcon name={ic} size={52} />
+                <div><span className="num">0{i + 1}</span><h4>{t(a1)}</h4><p>{t(b1)}</p></div>
+              </div>
+            ))}
             <div className="lp-portal-cta">
-              <button className="lp-btn primary" onClick={download}><Icon name="download" size={16} />{t('حمّل التطبيق')}</button>
+              <button className="lp-btn primary lg" onClick={download}><Icon name="download" size={18} />{t('حمّل التطبيق')}</button>
               <button className="lp-btn link" onClick={() => nav('/login')}>{t('لديك حساب؟ دخول')}</button>
             </div>
           </div>
-          <div className="lp-portal admin rv" style={{ '--d': '.1s' }}>
-            <GIcon name="lock" size={64} />
-            <h3>{t('أنا الأدمن')}</h3>
-            <p>{t('أنشئ متجرك، أدخل المداخيل والمصاريف، وأدِر من يطّلع على البيانات.')}</p>
-            <ol>
-              <li><b>1</b>{t('أنشئ حساب الأدمن')}</li>
-              <li><b>2</b>{t('أنشئ متجرك واحصل على الكود')}</li>
-              <li><b>3</b>{t('شارك الكود مع المسيّرين')}</li>
-            </ol>
-            <div className="lp-portal-cta">
-              <button className="lp-btn light" onClick={() => nav('/admin')}><Icon name="key" size={16} />{t('إنشاء حساب أدمن')}</button>
-              <button className="lp-btn link" onClick={() => nav('/admin')}>{t('تسجيل دخول الأدمن')}</button>
-            </div>
-          </div>
+          {desktop && <StartQR />}
         </div>
       </section>
 
@@ -526,6 +525,14 @@ export default function Landing() {
           <span>{t('صُمّم وطُوّر بواسطة')} <b>proto.me</b></span>
         </div>
       </footer>
+
+      {!desktop && !isStandalone() && (
+        <div className={`lp-sticky ${sy > 420 ? 'on' : ''}`}>
+          <LogoMark size={26} />
+          <div><b>ProtoFlow</b><small>{t('حمّل التطبيق على هاتفك')}</small></div>
+          <button className="lp-btn primary sm" onClick={download}><Icon name="download" size={15} />{t('حمّل')}</button>
+        </div>
+      )}
 
       {sheet && <InstallSheet mode={sheet} onClose={() => setSheet(null)} onLogin={() => { setSheet(null); nav('/login') }} />}
     </div>
