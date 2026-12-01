@@ -16,6 +16,7 @@ import { Expenses, Entries } from './pages/Finance.jsx'
 import Board, { Suppliers } from './pages/Board.jsx'
 import Settings from './pages/Settings.jsx'
 import Activity from './pages/Activity.jsx'
+import Printers from './pages/Printers.jsx'
 import { ResetPassword } from './pages/Auth.jsx'
 import { inRecovery } from './lib/api.js'
 
@@ -57,6 +58,7 @@ function Gate() {
         <Route path="suppliers" element={<Suppliers />} />
         <Route path="settings" element={<Settings />} />
         <Route path="activity" element={<Activity />} />
+        <Route path="printers" element={<Printers />} />
         <Route path="*" element={<Navigate to="/" />} />
       </Route>
     </Routes>

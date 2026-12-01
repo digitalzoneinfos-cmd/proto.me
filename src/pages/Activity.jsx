@@ -10,6 +10,7 @@ const ENTITY = {
   expenses: { label: 'المصاريف', icon: 'receipt' },
   notices: { label: 'التنبيهات', icon: 'bell' },
   suppliers: { label: 'الموردون', icon: 'truck' },
+  printers: { label: 'مستوى الحبر', icon: 'printer' },
 }
 const ACTION = {
   insert: { label: 'أضاف', color: 'var(--green)' },
@@ -39,6 +40,18 @@ function describe(a) {
   } else if (a.entity === 'notices') {
     title = r.title
     diff('status', 'الحالة', (v) => STATUS[v]?.label || v); diff('title', 'العنوان'); diff('quantity', 'الكمية')
+  } else if (a.entity === 'printers') {
+    title = r.name
+    if (a.action === 'update') {
+      const om = Object.fromEntries((o.inks || []).map((i) => [i.id, i]))
+      const nm = Object.fromEntries((n.inks || []).map((i) => [i.id, i]))
+      for (const id in nm) {
+        if (!om[id]) changes.push(`+ ${nm[id].name}`)
+        else if (om[id].level !== nm[id].level) changes.push(`${nm[id].name}: ${om[id].level}% → ${nm[id].level}%`)
+      }
+      for (const id in om) if (!nm[id]) changes.push(`− ${om[id].name}`)
+      diff('name', 'الاسم'); diff('model', 'الطراز'); diff('location', 'المكان')
+    } else changes.push((r.inks || []).map((i) => `${i.name} ${i.level}%`).join(' · '))
   } else if (a.entity === 'suppliers') {
     title = r.name
     diff('phone', 'الهاتف'); diff('name', 'الاسم')

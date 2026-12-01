@@ -145,6 +145,16 @@ export function createSupabaseApi(url, key) {
       return q(qq)
     },
 
+    // ---------- printers ----------
+    listPrinters: () => q(sb.from('printers').select('*').eq('org_id', orgId).order('created_at')),
+    async savePrinter(p) {
+      const row = { ...p, org_id: orgId, updated_at: new Date().toISOString() }
+      if (row.id) return q(sb.from('printers').update(row).eq('id', row.id).select().single())
+      delete row.id
+      return q(sb.from('printers').insert(row).select().single())
+    },
+    deletePrinter: (id) => q(sb.from('printers').delete().eq('id', id)),
+
     // ---------- suppliers ----------
     listSuppliers: () => q(sb.from('suppliers').select('*').eq('org_id', orgId).order('name')),
     async saveSupplier(s) {

@@ -45,7 +45,8 @@ export default function Overview() {
   const nav = useNavigate()
   const today = iso()
 
-  useEffect(() => { api.listNotices().then(setNotices).catch(() => {}) }, [])
+  const [lowInk, setLowInk] = useState(0)
+  useEffect(() => { api.listNotices().then(setNotices).catch(() => {}); api.listPrinters().then((ps) => setLowInk(ps.flatMap((p) => p.inks || []).filter((i) => i.level <= 30).length)).catch(() => {}) }, [])
 
   const T = report.totals
   const recorded = report.days.filter((d) => d.entry)
@@ -60,7 +61,8 @@ export default function Overview() {
     { ok: !!todayRow?.entry?.report_paths?.length, label: t('صورة التقرير اليومي مرفوعة') },
     { ok: noReceipt === 0, label: noReceipt ? t('{n} مصاريف بدون وصل هذا الشهر', { n: noReceipt }) : t('كل المصاريف مرفقة بوصل') },
     { ok: openNotices.length === 0, label: openNotices.length ? t('{n} تنبيهات مفتوحة', { n: openNotices.length }) : t('لا توجد تنبيهات مفتوحة') },
-  ], [todayRow, noReceipt, openNotices.length])
+    { ok: lowInk === 0, label: lowInk ? t('{n} ألوان حبر عند 30% أو أقل', { n: lowInk }) : t('مستوى الحبر جيد') },
+  ], [todayRow, noReceipt, openNotices.length, lowInk])
 
   const hello = new Date().getHours() < 12 ? t('صباح الخير') : t('مساء الخير')
 

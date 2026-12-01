@@ -1,5 +1,6 @@
 import { t } from '../lib/i18n.jsx'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon } from './Icons.jsx'
 import { api } from '../lib/api.js'
 import { compressImage, fmtBytes } from '../lib/compress.js'
@@ -31,7 +32,8 @@ export function Modal({ title, onClose, children, footer, wide }) {
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   }, [onClose])
-  return (
+  // نعرض النافذة فوق الصفحة كلها حتى لو فُتحت من داخل بطاقة متحركة
+  return createPortal(
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-head">
@@ -41,7 +43,8 @@ export function Modal({ title, onClose, children, footer, wide }) {
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

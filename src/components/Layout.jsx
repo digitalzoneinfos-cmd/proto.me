@@ -21,6 +21,7 @@ const NAV = [
     { to: '/notices/supply', label: 'مستلزمات المتجر', icon: 'box', kind: 'supply' },
     { to: '/notices/suggestion', label: 'الاقتراحات', icon: 'bulb', kind: 'suggestion' },
     { to: '/notices/concern', label: 'انشغالات الطاقم', icon: 'users', kind: 'concern' },
+    { to: '/printers', label: 'مستوى الحبر', icon: 'printer', kind: 'ink' },
   ] },
   { group: 'جهات الاتصال', items: [{ to: '/suppliers', label: 'الموردون', icon: 'truck' }] },
   { group: null, items: [{ to: '/activity', label: 'سجل التعديلات', icon: 'history' }, { to: '/settings', label: 'الإعدادات', icon: 'settings' }] },
@@ -29,7 +30,7 @@ const NAV = [
 const TITLES = {
   '/': 'نظرة عامة', '/daily': 'التقرير اليومي', '/monthly': 'التقرير الشهري', '/entries': 'إدخال المداخيل',
   '/expenses': 'المصاريف', '/notices/supply': 'مستلزمات المتجر', '/notices/suggestion': 'الاقتراحات',
-  '/notices/concern': 'انشغالات الطاقم', '/suppliers': 'الموردون', '/settings': 'الإعدادات', '/activity': 'سجل التعديلات',
+  '/notices/concern': 'انشغالات الطاقم', '/suppliers': 'الموردون', '/settings': 'الإعدادات', '/activity': 'سجل التعديلات', '/printers': 'مستوى الحبر',
 }
 
 export function useTheme() {
@@ -45,15 +46,21 @@ export default function Layout() {
   const { membership, isAdmin, org } = useAuth()
   const [open, setOpen] = useState(false)
   const [counts, setCounts] = useState({})
+  const [lowInks, setLowInks] = useState([])
+  const lowSig = lowInks.map((i) => i.id + i.level).join('|')
+  const [hiddenSig, setHiddenSig] = useState(() => { try { return sessionStorage.getItem('pf-ink-hide') || '' } catch { return '' } })
   const [theme, toggleTheme] = useTheme()
   const loc = useLocation()
   const nav = useNavigate()
 
   useEffect(() => setOpen(false), [loc.pathname])
   useEffect(() => {
-    const load = () => api.listNotices().then((ns) => {
+    const load = () => Promise.all([api.listNotices(), api.listPrinters().catch(() => [])]).then(([ns, ps]) => {
       const c = {}
       ns.filter((n) => n.status !== 'done').forEach((n) => { c[n.kind] = (c[n.kind] || 0) + 1 })
+      const low = ps.flatMap((p) => (p.inks || []).filter((i) => i.level <= 30).map((i) => ({ ...i, printer: p.name })))
+      c.ink = low.length
+      setLowInks(low)
       setCounts(c)
     }).catch(() => {})
     load()
@@ -118,6 +125,17 @@ export default function Layout() {
           </button>
         </header>
         <main className="content">
+          {lowInks.length > 0 && hiddenSig !== lowSig && loc.pathname !== '/printers' && (
+            <div className="ink-alert no-print" role="alert">
+              <span className="ink-alert-ico"><Icon name="printer" size={18} /></span>
+              <div className="ink-alert-body">
+                <b>{t('تنبيه: الحبر منخفض')}</b>
+                <span>{lowInks.slice(0, 3).map((i) => `${i.name} — ${i.printer} (${i.level}%)`).join(' · ')}{lowInks.length > 3 ? ` +${lowInks.length - 3}` : ''}</span>
+              </div>
+              <NavLink to="/printers" className="btn sm">{t('عرض')}</NavLink>
+              <button className="icon-btn" aria-label={t('إغلاق')} onClick={() => { setHiddenSig(lowSig); try { sessionStorage.setItem('pf-ink-hide', lowSig) } catch { /* ignore */ } }}><Icon name="x" size={16} /></button>
+            </div>
+          )}
           <Outlet />
         </main>
         <nav className="bottom-nav no-print" aria-label="Main">

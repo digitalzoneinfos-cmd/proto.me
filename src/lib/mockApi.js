@@ -80,7 +80,18 @@ function seed() {
     { user_id: 'demo-admin', role: 'admin', full_name: 'مسلاوي وسيم', email: 'admin@demo.qa', created_at: '2026-11-01T08:00:00Z' },
     { user_id: 'demo-manager', role: 'manager', full_name: 'بوخلفة خرامسية', email: 'manager@demo.qa', created_at: '2026-11-02T08:00:00Z' },
   ]
-  return { org, files, entries, expenses, notices, suppliers, members, monthlyFiles: [], notes: {}, session: null }
+  const printers = [
+    { id: uid(), name: 'طابعة الألوان الرئيسية', model: 'Canon imageRUNNER ADVANCE DX C5850i', location: 'قسم الطباعة', updated_at: new Date().toISOString(), inks: [
+      { id: 'k', name: 'الحبر الأسود', code: 'C-EXV 58 BK', color: '#1b1b1f', level: 30 },
+      { id: 'y', name: 'الحبر الأصفر', code: 'C-EXV 58 Y', color: '#f5c518', level: 70 },
+      { id: 'm', name: 'الحبر الأرجواني', code: 'C-EXV 58 M', color: '#d6247f', level: 60 },
+      { id: 'c', name: 'الحبر السماوي', code: 'C-EXV 58 C', color: '#14a3e8', level: 90 },
+    ] },
+    { id: uid(), name: 'طابعة المكتب', model: 'HP LaserJet M404', location: 'الكاشير', updated_at: new Date().toISOString(), inks: [
+      { id: 'k', name: 'الحبر الأسود', code: 'CF259A', color: '#1b1b1f', level: 12 },
+    ] },
+  ]
+  return { org, files, entries, expenses, notices, suppliers, members, printers, monthlyFiles: [], notes: {}, session: null }
 }
 
 export function createMockApi() {
@@ -205,6 +216,9 @@ export function createMockApi() {
     async saveNotice(n) { const r = upsertA('notices', db.notices, n); save(); return r },
     async deleteNotice(id) { delA('notices', 'notices', id); save() },
 
+    listPrinters: () => wait([...(db.printers || [])]),
+    async savePrinter(p) { db.printers = db.printers || []; const r = upsertA('printers', db.printers, { ...p, updated_at: new Date().toISOString() }); save(); return r },
+    async deletePrinter(id) { db.printers = db.printers || []; delA('printers', 'printers', id); save() },
     listSuppliers: () => wait([...db.suppliers].sort((a, b) => a.name.localeCompare(b.name, 'ar'))),
     async saveSupplier(s) { const r = upsertA('suppliers', db.suppliers, s); save(); return r },
     async deleteSupplier(id) { delA('suppliers', 'suppliers', id); save() },

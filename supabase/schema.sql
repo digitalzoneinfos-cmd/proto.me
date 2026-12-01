@@ -300,3 +300,26 @@ begin
 end $$;
 revoke execute on function public.storage_usage(uuid) from public, anon;
 grant execute on function public.storage_usage(uuid) to authenticated;
+
+-- =====================================================================
+--  الطابعات ومستوى الحبر (inks = [{id, name, code, color, level}])
+-- =====================================================================
+create table if not exists public.printers (
+  id         uuid primary key default gen_random_uuid(),
+  org_id     uuid not null references public.organizations(id) on delete cascade,
+  name       text not null,
+  model      text,
+  location   text,
+  inks       jsonb not null default '[]',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists printers_org on public.printers(org_id);
+alter table public.printers enable row level security;
+drop policy if exists printers_read on public.printers;
+create policy printers_read on public.printers for select using (is_member(org_id));
+drop policy if exists printers_write on public.printers;
+create policy printers_write on public.printers for all using (is_admin(org_id)) with check (is_admin(org_id));
+grant select, insert, update, delete on public.printers to authenticated;
+drop trigger if exists audit_printers on public.printers;
+create trigger audit_printers after insert or update or delete on public.printers for each row execute function public.audit_trigger();
