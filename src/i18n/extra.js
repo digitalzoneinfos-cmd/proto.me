@@ -63,4 +63,6 @@ export default {
   "هذا المتصفح لا يسمح بتثبيت التطبيقات. اضغط الزر لفتح الصفحة في Chrome، ثم اضغط «حمّل التطبيق».": ["This browser can't install apps. Tap the button to open the page in Chrome, then tap “Get the app”.", "Ce navigateur ne permet pas d'installer des applications. Touchez le bouton pour ouvrir la page dans Chrome, puis « Télécharger l'app »."],
   "فتح في Chrome": ["Open in Chrome", "Ouvrir dans Chrome"],
   "جارٍ تجهيز التثبيت…": ["Preparing install…", "Préparation de l'installation…"],
+  "الموقع على الخريطة": ["Location on map", "Localisation sur la carte"],
+  "فتح الرابط": ["Open link", "Ouvrir le lien"],
 }

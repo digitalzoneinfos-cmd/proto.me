@@ -111,6 +111,29 @@ export default function Board() {
 }
 
 /* ====================== الموردون ====================== */
+const URL_RE = /(https?:\/\/[^\s]+)/g
+const isMap = (u) => /google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.|waze\.com|maps\.apple\.com/i.test(u)
+
+/** ملاحظات المورد: الروابط تصبح أزراراً (الموقع على الخريطة / فتح الرابط) */
+function Notes({ text }) {
+  const urls = text.match(URL_RE) || []
+  const rest = text.replace(URL_RE, '').replace(/[ \t]*(الموقع|location|lieu)[:：]?[ \t]*$/gim, '').trim()
+  return (
+    <>
+      {rest && <span className="snote">{rest}</span>}
+      {urls.length > 0 && (
+        <span className="slinks">
+          {urls.map((u, i) => (
+            <a key={i} className="slink" href={u} target="_blank" rel="noreferrer">
+              <Icon name={isMap(u) ? 'pin' : 'link'} size={14} />{isMap(u) ? t('الموقع على الخريطة') : t('فتح الرابط')}
+            </a>
+          ))}
+        </span>
+      )}
+    </>
+  )
+}
+
 function SupplierForm({ initial, onClose, onSaved }) {
   const [s, setS] = useState({ name: '', company: '', phone: '', category: '', notes: '', ...initial })
   const [busy, setBusy] = useState(false)
@@ -161,7 +184,7 @@ export function Suppliers() {
               </div>
               <div className="body">
                 {s.category && <span><span className="tag">{s.category}</span></span>}
-                {s.notes && <span>{s.notes}</span>}
+                {s.notes && <Notes text={s.notes} />}
               </div>
               <div className="foot">
                 <a className="wa" href={waLink(s.phone, t('السلام عليكم {a}، معك {b}.', { a: s.name, b: org?.name || '' }))} target="_blank" rel="noreferrer"><WhatsAppIcon size={17} />{t('واتساب')}</a>
