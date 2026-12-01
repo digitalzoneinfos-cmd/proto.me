@@ -4,7 +4,7 @@ import QRCode from 'qrcode'
 import Logo, { LogoMark } from '../components/Logo.jsx'
 import GIcon from '../components/GIcons.jsx'
 import { Icon, WhatsAppIcon } from '../components/Icons.jsx'
-import { installApp, canPrompt, onPromptChange, isStandalone, isMobile, isWindows, browser } from '../lib/install.js'
+import { installApp, canPrompt, onPromptChange, isStandalone, isMobile, isWindows, browser, chromeIntentUrl } from '../lib/install.js'
 import { t, LANGS, useLang } from '../lib/i18n.jsx'
 import '../landing.css'
 
@@ -130,7 +130,22 @@ function InstallSheet({ mode, onClose, onLogin }) {
           </>
         )}
         {mode === 'desktop' && <DesktopInstall qr={qr} onLogin={onLogin} />}
-        {(mode === 'manual' || mode === 'dismissed') && (
+        {mode === 'already' && (
+          <>
+            <h3>{t('التطبيق مثبّت على جهازك ✔')}</h3>
+            <p>{t('افتح ProtoFlow من الشاشة الرئيسية لهاتفك.')}</p>
+            <button className="lp-btn ghost block" onClick={onLogin}>{t('أو تابع من المتصفح')}</button>
+          </>
+        )}
+        {mode === 'open-chrome' && (
+          <>
+            <h3>{t('افتح الصفحة في Chrome للتثبيت')}</h3>
+            <p>{t('هذا المتصفح لا يسمح بتثبيت التطبيقات. اضغط الزر لفتح الصفحة في Chrome، ثم اضغط «حمّل التطبيق».')}</p>
+            <a className="lp-btn primary block" href={chromeIntentUrl()}>{t('فتح في Chrome')}</a>
+            <button className="lp-btn ghost block" onClick={onLogin}>{t('أو تابع من المتصفح')}</button>
+          </>
+        )}
+        {mode === 'manual' && (
           <>
             <h3>{mode === 'desktop' ? t('امسح الرمز بهاتفك') : t('تثبيت التطبيق')}</h3>
             <p>{mode === 'desktop'
@@ -334,9 +349,14 @@ export default function Landing() {
   }, [])
 
   const desktop = !isMobile()
+  const [preparing, setPreparing] = useState(false)
   const download = async () => {
-    const r = await installApp()
+    if (preparing) return
+    setPreparing(true)
+    let r
+    try { r = await installApp() } finally { setPreparing(false) }
     if (r === 'installed' && isStandalone()) return nav('/login')
+    if (r === 'dismissed') return
     setSheet(r)
   }
   const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
@@ -533,6 +553,8 @@ export default function Landing() {
           <button className="lp-btn primary sm" onClick={download}><Icon name="download" size={15} />{t('حمّل')}</button>
         </div>
       )}
+
+      {preparing && <div className="lp-preparing" role="status"><span className="spinner" />{t('جارٍ تجهيز التثبيت…')}</div>}
 
       {sheet && <InstallSheet mode={sheet} onClose={() => setSheet(null)} onLogin={() => { setSheet(null); nav('/login') }} />}
     </div>

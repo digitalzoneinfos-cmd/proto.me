@@ -57,4 +57,10 @@ export default {
   "كود سري من 8 أحرف يرسله لك مسؤول المتجر.": ["A secret 8-character code sent by your store manager.", "Un code secret de 8 caractères envoyé par le responsable du magasin."],
   "امسح الرمز بكاميرا هاتفك لتحميل التطبيق": ["Scan with your phone's camera to get the app", "Scannez avec l'appareil photo de votre téléphone pour obtenir l'app"],
   "حمّل": ["Install", "Installer"],
+  "التطبيق مثبّت على جهازك ✔": ["The app is already installed ✔", "L'application est déjà installée ✔"],
+  "افتح ProtoFlow من الشاشة الرئيسية لهاتفك.": ["Open ProtoFlow from your phone's home screen.", "Ouvrez ProtoFlow depuis l'écran d'accueil de votre téléphone."],
+  "افتح الصفحة في Chrome للتثبيت": ["Open the page in Chrome to install", "Ouvrez la page dans Chrome pour installer"],
+  "هذا المتصفح لا يسمح بتثبيت التطبيقات. اضغط الزر لفتح الصفحة في Chrome، ثم اضغط «حمّل التطبيق».": ["This browser can't install apps. Tap the button to open the page in Chrome, then tap “Get the app”.", "Ce navigateur ne permet pas d'installer des applications. Touchez le bouton pour ouvrir la page dans Chrome, puis « Télécharger l'app »."],
+  "فتح في Chrome": ["Open in Chrome", "Ouvrir dans Chrome"],
+  "جارٍ تجهيز التثبيت…": ["Preparing install…", "Préparation de l'installation…"],
 }
