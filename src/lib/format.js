@@ -73,6 +73,7 @@ export const timeAgo = (ts) => {
 
 export const EXPENSE_CATEGORIES = [
   'موردون',
+  'البطاقة البنكية',
   'رواتب وسلف',
   'عمال',
   'مستلزمات',
@@ -90,6 +91,10 @@ const NK = {
   suggestion: ['الاقتراحات', 'اقتراح', 'أفكار لتحسين العمل والمبيعات'],
   concern: ['انشغالات الطاقم', 'انشغال', 'ما يشغل طاقم المتجر ويحتاج متابعة'],
 }
+/** فئات المصاريف الخاصة بالمتجر (يعدّلها الأدمن) أو الافتراضية */
+export const getCategories = (org) =>
+  Array.isArray(org?.expense_categories) && org.expense_categories.length ? org.expense_categories : EXPENSE_CATEGORIES
+
 export const NOTICE_KINDS = Object.fromEntries(Object.entries(NK).map(([k, [a, b, c]]) => [k, {
   get title() { return t(a) }, get single() { return t(b) }, get hint() { return t(c) },
 }]))

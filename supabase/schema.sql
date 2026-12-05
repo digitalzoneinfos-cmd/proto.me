@@ -323,3 +323,6 @@ create policy printers_write on public.printers for all using (is_admin(org_id))
 grant select, insert, update, delete on public.printers to authenticated;
 drop trigger if exists audit_printers on public.printers;
 create trigger audit_printers after insert or update or delete on public.printers for each row execute function public.audit_trigger();
+
+-- فئات المصاريف الخاصة بكل متجر (يعدّلها الأدمن؛ فارغة = الفئات الافتراضية)
+alter table public.organizations add column if not exists expense_categories jsonb;

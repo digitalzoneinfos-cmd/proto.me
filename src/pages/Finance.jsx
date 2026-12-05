@@ -4,13 +4,15 @@ import { useSearchParams, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { api } from '../lib/api.js'
 import { useReport } from '../lib/hooks.js'
-import { money, iso, dmy, dayName, monthKey, monthRange, monthLabel, EXPENSE_CATEGORIES } from '../lib/format.js'
+import { money, iso, dmy, dayName, monthKey, monthRange, monthLabel, getCategories } from '../lib/format.js'
 import { Icon } from '../components/Icons.jsx'
 import { DayStepper, MonthStepper, Modal, Confirm, Uploader, useToast, Loading } from '../components/ui.jsx'
 import { ExpensesTable } from './Reports.jsx'
 
 /* ====================== نموذج المصروف ====================== */
 export function ExpenseForm({ initial, onClose, onSaved }) {
+  const { org } = useAuth()
+  const cats = getCategories(org)
   const [x, setX] = useState(() => ({ expense_date: iso(), description: '', category: 'أخرى', amount: '', receipt_paths: [], ...initial }))
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -35,7 +37,7 @@ export function ExpenseForm({ initial, onClose, onSaved }) {
         <div className="field"><label>{t('المبلغ (ر.ق)')}</label><input className="input ltr" inputMode="decimal" type="number" step="0.01" min="0" value={x.amount} onChange={set('amount')} placeholder="0.00" autoFocus={!x.id} /></div>
         <div className="field full"><label>{t('البيان')}</label><input className="input" value={x.description} onChange={set('description')} placeholder={t('مثال: المصري — أبجد (مورّد)')} list="desc-hints" /></div>
         <div className="field full"><label>{t('الفئة')}</label>
-          <select className="select" value={x.category} onChange={set('category')}>{EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{t(c)}</option>)}</select>
+          <select className="select" value={x.category} onChange={set('category')}>{[...cats, ...(cats.includes(x.category) ? [] : [x.category])].map((c) => <option key={c} value={c}>{t(c)}</option>)}</select>
         </div>
         <div className="field full"><label>{t('صور / ملفات الوصل')}</label>
           <Uploader folder="receipts" paths={x.receipt_paths || []} onChange={(p) => setX((s) => ({ ...s, receipt_paths: p }))} />
@@ -46,9 +48,88 @@ export function ExpenseForm({ initial, onClose, onSaved }) {
   )
 }
 
+/* ====================== إدارة فئات المصاريف (أدمن) ====================== */
+const FALLBACK = 'أخرى'
+function CategoryManager({ onClose, onSaved }) {
+  const { org, setOrg } = useAuth()
+  const toast = useToast()
+  // value = النص المعروض؛ orig = القيمة المحفوظة في المصاريف
+  const [rows, setRows] = useState(() => getCategories(org).map((c) => ({ key: Math.random().toString(36).slice(2), orig: c, value: t(c), removed: false })))
+  const [fresh, setFresh] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const live = rows.filter((r) => !r.removed)
+  const upd = (key, patch) => setRows((xs) => xs.map((r) => (r.key === key ? { ...r, ...patch } : r)))
+  const move = (key, d) => setRows((xs) => {
+    const i = xs.findIndex((r) => r.key === key), j = i + d
+    if (j < 0 || j >= xs.length) return xs
+    const a = [...xs]; [a[i], a[j]] = [a[j], a[i]]; return a
+  })
+  const add = () => {
+    const v = fresh.trim()
+    if (!v) return
+    if (live.some((r) => r.value.trim() === v)) return setErr(t('هذه الفئة موجودة'))
+    setRows((xs) => [...xs, { key: Math.random().toString(36).slice(2), orig: null, value: v, removed: false }])
+    setFresh(''); setErr('')
+  }
+  const save = async () => {
+    const names = live.map((r) => r.value.trim())
+    if (names.some((n) => !n)) return setErr(t('اسم الفئة لا يمكن أن يكون فارغاً'))
+    if (new Set(names).size !== names.length) return setErr(t('يوجد اسمان متطابقان'))
+    setBusy(true); setErr('')
+    try {
+      // نحتفظ بالقيمة الأصلية إذا لم يتغيّر النص المعروض (حتى تبقى الترجمة)
+      const final = live.map((r) => (r.orig && r.value.trim() === t(r.orig) ? r.orig : r.value.trim()))
+      if (!final.includes(FALLBACK)) final.push(FALLBACK)
+      for (const r of live) {
+        const nv = r.orig && r.value.trim() === t(r.orig) ? r.orig : r.value.trim()
+        if (r.orig && nv !== r.orig) await api.renameCategory(r.orig, nv)
+      }
+      for (const r of rows.filter((x) => x.removed && x.orig)) await api.renameCategory(r.orig, FALLBACK)
+      const o = await api.updateOrg({ expense_categories: final })
+      setOrg({ ...org, ...o, expense_categories: final })
+      toast(t('تم حفظ الفئات ✔'))
+      onSaved?.()
+      onClose()
+    } catch (e) { setErr(e.message) } finally { setBusy(false) }
+  }
+  return (
+    <Modal title={t('إدارة فئات المصاريف')} onClose={onClose}
+      footer={<><button className="btn primary" disabled={busy} onClick={save}>{busy ? '…' : t('حفظ')}</button><button className="btn ghost" onClick={onClose}>{t('إلغاء')}</button></>}>
+      <p className="muted" style={{ margin: 0, fontSize: 13 }}>{t('عدّل الاسم مباشرة، رتّب بالأسهم، أو احذف. عند تعديل اسم فئة تُحدَّث كل المصاريف المسجّلة بها، وعند حذفها تنتقل مصاريفها إلى «أخرى».')}</p>
+      <div className="cat-list">
+        {rows.map((r, i) => r.removed ? (
+          <div className="cat-row removed" key={r.key}>
+            <span>{r.value}</span>
+            <button className="link" onClick={() => upd(r.key, { removed: false })}>{t('تراجع')}</button>
+          </div>
+        ) : (
+          <div className="cat-row" key={r.key}>
+            <div className="cat-move">
+              <button className="icon-btn" disabled={i === 0} onClick={() => move(r.key, -1)} aria-label={t('أعلى')}><Icon name="chevD" size={15} style={{ transform: 'rotate(180deg)' }} /></button>
+              <button className="icon-btn" disabled={i === rows.length - 1} onClick={() => move(r.key, 1)} aria-label={t('أسفل')}><Icon name="chevD" size={15} /></button>
+            </div>
+            <input className="input" value={r.value} disabled={r.orig === FALLBACK} onChange={(e) => upd(r.key, { value: e.target.value })} />
+            {!r.orig && <span className="tag">{t('جديدة')}</span>}
+            {r.orig === FALLBACK
+              ? <span className="tag" title={t('فئة افتراضية لا تُحذف')}><Icon name="lock" size={12} /></span>
+              : <button className="icon-btn" style={{ color: 'var(--red)' }} onClick={() => (r.orig ? upd(r.key, { removed: true }) : setRows((xs) => xs.filter((x) => x.key !== r.key)))} aria-label={t('حذف')}><Icon name="trash" size={16} /></button>}
+          </div>
+        ))}
+      </div>
+      <div className="cat-add">
+        <input className="input" value={fresh} onChange={(e) => setFresh(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} placeholder={t('فئة جديدة، مثال: البطاقة البنكية')} />
+        <button className="btn" onClick={add} disabled={!fresh.trim()}><Icon name="plus" size={16} />{t('إضافة')}</button>
+      </div>
+      {err && <div className="err">{err}</div>}
+    </Modal>
+  )
+}
+
 /* ====================== صفحة المصاريف ====================== */
 export function Expenses() {
-  const { isAdmin } = useAuth()
+  const { isAdmin, org } = useAuth()
+  const [cats, setCats] = useState(false)
   const [sp, setSp] = useSearchParams()
   const [month, setMonth] = useState(() => (sp.get('add') ? sp.get('add').slice(0, 7) : monthKey()))
   const { from, to } = monthRange(month)
@@ -75,6 +156,7 @@ export function Expenses() {
         </div>
         <div className="head-actions">
           <MonthStepper value={month} onChange={setMonth} />
+          {isAdmin && <button className="btn" onClick={() => setCats(true)}><Icon name="settings" size={16} />{t('إدارة الفئات')}</button>}
           {isAdmin && <button className="btn primary" onClick={() => setEdit({})}><Icon name="plus" size={16} />{t('مصروف جديد')}</button>}
         </div>
       </div>
@@ -91,7 +173,7 @@ export function Expenses() {
         <div className="filters">
           <input className="input" placeholder={t('بحث في المصاريف…')} value={q} onChange={(e) => setQ(e.target.value)} />
           <select className="select" value={cat} onChange={(e) => setCat(e.target.value)}>
-            <option value="">{t('كل الفئات')}</option>{EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{t(c)}</option>)}
+            <option value="">{t('كل الفئات')}</option>{getCategories(org).map((c) => <option key={c} value={c}>{t(c)}</option>)}
           </select>
           <select className="select" value={receipt} onChange={(e) => setReceipt(e.target.value)}>
             <option value="">{t('الوصل: الكل')}</option><option value="yes">{t('مع وصل')}</option><option value="no">{t('بدون وصل')}</option>
@@ -106,6 +188,7 @@ export function Expenses() {
         </div>
       </div>
 
+      {cats && <CategoryManager onClose={() => setCats(false)} onSaved={reload} />}
       {edit && <ExpenseForm initial={edit} onClose={() => { setEdit(null); if (sp.get('add')) setSp({}) }} onSaved={reload} />}
       {del && <Confirm text={t('حذف المصروف «{d}» بمبلغ {a} ر.ق؟', { d: del.description, a: money(del.amount) })} onClose={() => setDel(null)}
         onYes={async () => { await api.deleteExpense(del.id); for (const p of del.receipt_paths || []) await api.removeFile(p); reload(); toast('تم الحذف') }} />}

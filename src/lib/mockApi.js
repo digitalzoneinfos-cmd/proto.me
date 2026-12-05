@@ -188,6 +188,7 @@ export function createMockApi() {
 
     listExpenses: (f, t) => wait(db.expenses.filter((e) => inRange(e.expense_date, f, t))),
     async saveExpense(x) { const r = upsertA('expenses', db.expenses, x); save(); return wait(r) },
+    async renameCategory(from, to) { db.expenses.forEach((x) => { if (x.category === from) x.category = to }); save() },
     async deleteExpense(id) { delA('expenses', 'expenses', id); save() },
 
     uploadFile(folder, file) {

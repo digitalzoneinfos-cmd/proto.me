@@ -692,3 +692,15 @@ input[type=range] { width: 100%; }
 [data-theme='dark'] .ink-bar { background: #34343b; }
 [data-theme='dark'] .ink-fill { box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), 0 2px 10px color-mix(in srgb, var(--c) 45%, transparent); }
 [data-theme='dark'] .ink-knob { border-color: color-mix(in srgb, var(--c) 70%, #fff); }
+
+/* category manager */
+.cat-list { display: grid; gap: 8px; max-height: 50vh; overflow-y: auto; padding: 2px; }
+.cat-row { display: flex; align-items: center; gap: 8px; }
+.cat-row .input { flex: 1; min-width: 0; height: 40px; }
+.cat-row.removed { justify-content: space-between; padding: 8px 12px; border: 1px dashed var(--line); color: var(--faint); text-decoration: line-through; }
+.cat-row.removed .link { text-decoration: none; }
+.cat-move { display: flex; flex-direction: column; }
+.cat-move .icon-btn { width: 26px; height: 20px; }
+.cat-move .icon-btn:disabled { opacity: .25; }
+.cat-add { display: flex; gap: 8px; }
+.cat-add .input { flex: 1; min-width: 0; }

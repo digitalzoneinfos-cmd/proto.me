@@ -93,6 +93,7 @@ export function createSupabaseApi(url, key) {
       return q(sb.from('expenses').insert(row).select().single())
     },
     deleteExpense: (id) => q(sb.from('expenses').delete().eq('id', id)),
+    renameCategory: (from, to) => q(sb.from('expenses').update({ category: to }).eq('org_id', orgId).eq('category', from)),
 
     // ---------- files ----------
     async uploadFile(folder, file) {
